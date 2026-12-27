@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: tenderhub-notifications
+  main:
+    web-application-type: none
+  lifecycle:
+    timeout-per-shutdown-phase: 15s
+  datasource:
+    url: ${NOTIFICATIONS_DB_URL:jdbc:postgresql://localhost:5433/tenderhub_notifications}
+    username: ${NOTIFICATIONS_DB_USER:tenderhub}
+    password: ${NOTIFICATIONS_DB_PASSWORD:}
+    hikari:
+      connection-timeout: 2000
+  jdbc:
+    template:
+      query-timeout: 3s
+  flyway:
+    locations: classpath:db/migration/notification-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: tenderhub-notifications-v1
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+    listener:
+      ack-mode: record
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      properties:
+        max.block.ms: 2000
+        request.timeout.ms: 3000
+        delivery.timeout.ms: 5000
+tenderhub:
+  grpc:
+    port: ${NOTIFICATIONS_GRPC_PORT:9090}
+  notifications:
+    topic: ${NOTIFICATIONS_TOPIC:tenderhub.notifications.v1}

@@ -1,0 +1,82 @@
+spring:
+  application:
+    name: tenderhub
+  task:
+    scheduling:
+      shutdown:
+        await-termination: true
+        await-termination-period: 20s
+  lifecycle:
+    timeout-per-shutdown-phase: 15s
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
+      properties:
+        max.block.ms: 2000
+        request.timeout.ms: 3000
+        delivery.timeout.ms: 5000
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/tenderhub}
+    username: ${DB_USER:tenderhub}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  flyway:
+    locations: classpath:db/migration
+  jackson:
+    default-property-inclusion: always
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+tenderhub:
+  notifications:
+    topic: ${NOTIFICATIONS_TOPIC:tenderhub.notifications.v1}
+    grpc-host: ${NOTIFICATIONS_GRPC_HOST:localhost}
+    grpc-port: ${NOTIFICATIONS_GRPC_PORT:9090}
+    grpc-timeout-ms: ${NOTIFICATIONS_GRPC_TIMEOUT_MS:1500}
+  outbox:
+    enabled: ${NOTIFICATION_OUTBOX_ENABLED:true}
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+    display-name: ${ADMIN_NAME:Administrator}
+  tender:
+    # Deadline must be within [now + min, now + max] when a tender is submitted.
+    min-deadline-offset: ${TENDER_MIN_DEADLINE_OFFSET:24h}
+    max-deadline-offset: ${TENDER_MAX_DEADLINE_OFFSET:90d}
+    # Time that must remain until the deadline when an admin approves the tender.
+    min-open-duration: ${TENDER_MIN_OPEN_DURATION:24h}
+    max-on-review-per-owner: ${TENDER_MAX_ON_REVIEW:5}
+  closing:
+    enabled: ${CLOSING_ENABLED:true}
+    poll-interval-ms: ${CLOSING_POLL_INTERVAL_MS:10000}
+    batch-size: 100
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+logging:
+  level:
+    root: INFO
+    tenderhub: ${LOG_LEVEL:INFO}
+  pattern:
+    level: "%5p [%X{requestId:-}]"

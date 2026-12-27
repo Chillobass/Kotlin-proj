@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package tenderhub.notifications.v1;
+
+option java_multiple_files = true;
+option java_package = "tenderhub.contracts.notifications.v1";
+
+service Notifications {
+  rpc ListNotifications (ListNotificationsRequest) returns (NotificationPage);
+  rpc CountUnread (RecipientRequest) returns (UnreadCount);
+  rpc MarkRead (MarkReadRequest) returns (Notice);
+  rpc MarkAllRead (RecipientRequest) returns (MarkedCount);
+}
+
+message ListNotificationsRequest {
+  string recipient_id = 1;
+  bool unread_only = 2;
+  int32 page = 3;
+  int32 size = 4;
+}
+
+message RecipientRequest {
+  string recipient_id = 1;
+}
+
+message MarkReadRequest {
+  string recipient_id = 1;
+  string notice_id = 2;
+}
+
+message Notice {
+  string id = 1;
+  string recipient_id = 2;
+  string type = 3;
+  optional string tender_id = 4;
+  string message = 5;
+  // UTC ISO-8601 instants.
+  string created_at = 6;
+  optional string read_at = 7;
+}
+
+message NotificationPage {
+  repeated Notice items = 1;
+  int64 total = 2;
+}
+
+message UnreadCount {
+  int64 unread = 1;
+}
+
+message MarkedCount {
+  int32 marked = 1;
+}
+
+// Kafka value. Notice IDs are stable across publish and consume retries.
+message NotificationBatch {
+  repeated Notice notices = 1;
+}
